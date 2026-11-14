@@ -1,17 +1,17 @@
 run_id,date,commit,component,condition,seed,n_train,epochs,updates,stop_reason,elapsed_s,cpu_s,peak_mem_mb,threads,workers,trainable_params,val_metric,val_value,best_epoch,test_scored
-C1D-0,,acd9185,1d,CWRU source 0 hp,22,118,30,90,epochs,7.31,,,,,56260,macro_f1,0.714286,30,no
-C1D-1,,acd9185,1d,CWRU source 1 hp,22,136,30,90,epochs,8.07,,,,,56260,macro_f1,1.0,30,no
-C1D-2,,acd9185,1d,CWRU source 2 hp,22,136,30,90,epochs,7.96,,,,,56260,macro_f1,1.0,30,no
-C1D-3,,acd9185,1d,CWRU source 3 hp,22,137,30,90,epochs,8.69,,,,,56260,macro_f1,1.0,30,no
-C2D-0,,acd9185,ablation,CWRU source 0 hp no-attention,22,118,30,60,epochs,8.0335,,,6,4,23556,val_loss,0.187566,30,no
-PB1D,,acd9185,core2,Paderborn artificial-damage source validation,22,3116,6,294,early_stop,43.7721,,,6,4,56131,val_loss,3.880205,1,no
-CENV-0,,acd9185,baseline,CWRU source 0 hp,22,118,,,classical,0.5997,,,,,,macro_f1,1.0,,no
-CENV-1,,acd9185,baseline,CWRU source 1 hp,22,136,,,classical,0.6132,,,,,,macro_f1,1.0,,no
-CENV-2,,acd9185,baseline,CWRU source 2 hp,22,136,,,classical,0.6250,,,,,,macro_f1,1.0,,no
-CENV-3,,acd9185,baseline,CWRU source 3 hp,22,137,,,classical,0.5984,,,,,,macro_f1,1.0,,no
+C1D-0,,acd9185,1d,CWRU source 0 hp,22,118,30,90,epochs,7.31,,,,,56260,macro_f1,0.714286,30,yes
+C1D-1,,acd9185,1d,CWRU source 1 hp,22,136,30,90,epochs,8.07,,,,,56260,macro_f1,1.0,30,yes
+C1D-2,,acd9185,1d,CWRU source 2 hp,22,136,30,90,epochs,7.96,,,,,56260,macro_f1,1.0,30,yes
+C1D-3,,acd9185,1d,CWRU source 3 hp,22,137,30,90,epochs,8.69,,,,,56260,macro_f1,1.0,30,yes
+C2D-0,,acd9185,ablation,CWRU source 0 hp no-attention,22,118,30,60,epochs,8.0335,,,6,4,23556,val_loss,0.187566,30,yes
+PB1D,,acd9185,core2,Paderborn artificial-damage source validation,22,3116,6,294,early_stop,43.7721,,,6,4,56131,val_loss,3.880205,1,yes
+CENV-0,,acd9185,baseline,CWRU source 0 hp,22,118,,,classical,0.5997,,,,,,macro_f1,1.0,,yes
+CENV-1,,acd9185,baseline,CWRU source 1 hp,22,136,,,classical,0.6132,,,,,,macro_f1,1.0,,yes
+CENV-2,,acd9185,baseline,CWRU source 2 hp,22,136,,,classical,0.6250,,,,,,macro_f1,1.0,,yes
+CENV-3,,acd9185,baseline,CWRU source 3 hp,22,137,,,classical,0.5984,,,,,,macro_f1,1.0,,yes
 PENV,,unavailable,superseded,SUPERSEDED old Paderborn split (2613/1565/3125) envelope baseline,22,2613,,,classical,1.7343,,,,,,macro_f1,0.166747,,yes
-FUSION,,acd9185,fusion,CWRU validation-weighted 1D+2D (alpha_1d=0.25),,,,,none,0.08,,,,,,macro_f1,1.000000,,no
-C2D-0-ATTN,2026-11-14,a16e900,attention,CWRU source 0 hp frequency-attention,22,118,30,60,epochs,7.9435,,,6,4,23562,macro_f1,0.714286,30,no
-PENV-OFF,2026-11-14,a16e900,baseline,Paderborn official split envelope baseline,22,3116,,,classical,0.9456,,,,,,macro_f1,0.166465,,no
-PB1D-DEV1,2026-11-14,a16e900,dev,Paderborn 1-D CNN per-window norm + BN + Dropout(0.3),22,3116,6,294,early_stop,59.7307,,,6,0,56579,macro_f1,0.464463,1,no
-C1D-0-DEV2,2026-11-14,a16e900,dev,CWRU source 0 hp 1-D CNN per-window z-score norm,22,118,30,60,epochs,7.3405,,,6,0,56260,macro_f1,1.000000,30,no
+FUSION,,acd9185,fusion,CWRU validation-weighted 1D+2D (alpha_1d=0.25),,,,,none,0.08,,,,,,macro_f1,1.000000,,yes
+C2D-0-ATTN,2026-11-14,a16e900,attention,CWRU source 0 hp frequency-attention,22,118,30,60,epochs,7.9435,,,6,4,23562,macro_f1,0.714286,30,yes
+PENV-OFF,2026-11-14,a16e900,baseline,Paderborn official split envelope baseline,22,3116,,,classical,0.9456,,,,,,macro_f1,0.166465,,yes
+PB1D-DEV1,2026-11-14,a16e900,dev,Paderborn 1-D CNN per-window norm + BN + Dropout(0.3),22,3116,6,294,early_stop,59.7307,,,6,0,56579,macro_f1,0.464463,1,yes
+C1D-0-DEV2,2026-11-14,a16e900,dev,CWRU source 0 hp 1-D CNN per-window z-score norm,22,118,30,60,epochs,7.3405,,,6,0,56260,macro_f1,1.000000,30,yes
