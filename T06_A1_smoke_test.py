@@ -358,6 +358,7 @@ def main():
         model = mod.Small1DCNN(num_classes=4)
 
         return one_update(model, x, y, vx, vy, tx)
+    timed("CWRU 1-D CNN", cwru_1d)
 
     # CWRU 2-D spectrogram CNN: both ablation and attention variants.
     def cwru_2d(use_attention):
@@ -384,7 +385,7 @@ def main():
         )
         m2 = load_module("a1_cwru_2d_fusion_smoke", ROOT / "scripts/train_cwru_spectrogram_week1.py")
         a = m1.Small1DCNN(num_classes=4).cpu()
-        b = m2.Small2DCNN(use_attention=True).eval()
+        b = m2.Small2DCNN(use_attention=False).eval()
         with torch.no_grad():
             l1 = a(torch.from_numpy(vx[:, None, :]))
             sx = m2.make_spectrograms(vx)

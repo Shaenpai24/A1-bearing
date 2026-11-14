@@ -11,6 +11,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
+from sklearn.metrics import f1_score, classification_report, confusion_matrix
 
 
 # ============================================================
@@ -253,7 +254,14 @@ def main():
         default=0,
         choices=[0, 1, 2, 3],
     )
+    parser.add_argument("--use-attention", action="store_true")
+    parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args()
+    global RUN_DIR
+    if args.output_dir is not None:
+        RUN_DIR = args.output_dir
+    elif args.use_attention:
+        RUN_DIR = Path("runs/cwru_spectrogram_attn")
 
     set_seed(SEED)
 
@@ -373,7 +381,7 @@ def main():
     # MODEL
     # --------------------------------------------------------
 
-    model = Small2DCNN().to(device)
+    model = Small2DCNN(use_attention=args.use_attention).to(device)
 
     criterion = nn.CrossEntropyLoss()
 
@@ -554,6 +562,7 @@ def main():
 
     report = {
         "source_load_hp": args.source_load,
+        "use_attention": bool(args.use_attention),
         "seed": SEED,
         "threads": THREADS,
         "dataloader_workers": WORKERS,
@@ -620,6 +629,26 @@ def main():
         f"{RUN_DIR / 'timing_report.json'}"
     )
     print()
+    model.eval()
+    val_preds = []
+    with torch.no_grad():
+        for x, _ in val_loader:
+            val_preds.extend(model(x.to(device)).argmax(dim=1).cpu().numpy().tolist())
+    val_preds = np.asarray(val_preds, dtype=np.int64)
+    val_macro_f1 = float(f1_score(val_y, val_preds, labels=list(range(N_CLASSES)), average="macro", zero_division=0))
+    val_acc_final = float((val_preds == val_y).mean())
+    label_names = ["healthy", "inner", "outer", "ball"]
+    cm = confusion_matrix(val_y, val_preds, labels=list(range(N_CLASSES))).tolist()
+    report["validation_accuracy"] = val_acc_final
+    report["validation_macro_f1"] = val_macro_f1
+    report["confusion_matrix_labels"] = label_names
+    report["confusion_matrix"] = cm
+    with open(RUN_DIR / "timing_report.json", "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
+    print(f"Best validation acc  : {val_acc_final:.6f}")
+    print(f"Best validation F1   : {val_macro_f1:.6f}")
+    print("Confusion matrix:")
+    print(np.asarray(cm))
     print("No test labels or test metrics were evaluated.")
 
 

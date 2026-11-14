@@ -1,0 +1,38 @@
+{
+  "run_id": "C1D-0-DEV2",
+  "trainable_parameters": 56260,
+  "epochs": 30,
+  "updates": 60,
+  "fit_seconds": 7.340453614000012,
+  "best_epoch": 30,
+  "best_val_loss": 0.07510720938444138,
+  "validation_accuracy": 1.0,
+  "validation_macro_f1": 1.0,
+  "confusion_matrix": [
+    [
+      3,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      9,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      9,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      9
+    ]
+  ],
+  "test_scored": false
+}

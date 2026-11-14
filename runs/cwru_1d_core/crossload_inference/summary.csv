@@ -1,0 +1,17 @@
+source_load_hp,target_load_hp,windows,inference_seconds,predictions_file,test_scored
+0,0,34,0.03884965100041882,runs/cwru_1d_core/crossload_inference/source_0hp_target_0hp_predictions.npy,no
+0,1,40,0.0397608980001678,runs/cwru_1d_core/crossload_inference/source_0hp_target_1hp_predictions.npy,no
+0,2,40,0.04517786299948057,runs/cwru_1d_core/crossload_inference/source_0hp_target_2hp_predictions.npy,no
+0,3,41,0.04641666099996655,runs/cwru_1d_core/crossload_inference/source_0hp_target_3hp_predictions.npy,no
+1,0,34,0.03367778900064877,runs/cwru_1d_core/crossload_inference/source_1hp_target_0hp_predictions.npy,no
+1,1,40,0.04371777499909513,runs/cwru_1d_core/crossload_inference/source_1hp_target_1hp_predictions.npy,no
+1,2,40,0.049992095000561676,runs/cwru_1d_core/crossload_inference/source_1hp_target_2hp_predictions.npy,no
+1,3,41,0.048641072999089374,runs/cwru_1d_core/crossload_inference/source_1hp_target_3hp_predictions.npy,no
+2,0,34,0.0375372510006855,runs/cwru_1d_core/crossload_inference/source_2hp_target_0hp_predictions.npy,no
+2,1,40,0.05085530399992422,runs/cwru_1d_core/crossload_inference/source_2hp_target_1hp_predictions.npy,no
+2,2,40,0.047176623998893774,runs/cwru_1d_core/crossload_inference/source_2hp_target_2hp_predictions.npy,no
+2,3,41,0.05160385999988648,runs/cwru_1d_core/crossload_inference/source_2hp_target_3hp_predictions.npy,no
+3,0,34,0.037569607000477845,runs/cwru_1d_core/crossload_inference/source_3hp_target_0hp_predictions.npy,no
+3,1,40,0.04760303299917723,runs/cwru_1d_core/crossload_inference/source_3hp_target_1hp_predictions.npy,no
+3,2,40,0.044313270000202465,runs/cwru_1d_core/crossload_inference/source_3hp_target_2hp_predictions.npy,no
+3,3,41,0.05014871100138407,runs/cwru_1d_core/crossload_inference/source_3hp_target_3hp_predictions.npy,no

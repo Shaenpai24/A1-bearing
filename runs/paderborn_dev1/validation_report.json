@@ -1,0 +1,31 @@
+{
+  "run_id": "PB1D-DEV1",
+  "trainable_parameters": 56579,
+  "epochs": 6,
+  "updates": 294,
+  "stop_reason": "early_stopping_5_checks",
+  "fit_seconds": 59.73070729699998,
+  "inference_seconds": 1.9415983389999383,
+  "best_epoch": 1,
+  "best_val_loss": 1.5908362129588185,
+  "validation_accuracy": 0.5689747718733226,
+  "validation_macro_f1": 0.4644632337525987,
+  "confusion_matrix": [
+    [
+      620,
+      0,
+      0
+    ],
+    [
+      182,
+      440,
+      0
+    ],
+    [
+      5,
+      616,
+      0
+    ]
+  ],
+  "test_scored": false
+}

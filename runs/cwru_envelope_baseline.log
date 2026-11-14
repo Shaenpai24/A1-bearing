@@ -1,0 +1,133 @@
+========================================================================
+CWRU A1 CLASSICAL ENVELOPE BASELINE
+========================================================================
+Input recordings: 16
+Sampling rate: 12000 Hz; window: 2048; stride inherited from preprocessing
+Test-label scoring: DISABLED
+Characteristic frequency ratios:
+  BPFO: 3.58507 x shaft frequency
+  BPFI: 5.41493 x shaft frequency
+  BSF: 2.35754 x shaft frequency
+train     :   527 windows, features=(527, 11), extraction=0.30s
+validation:   139 windows, features=(139, 11), extraction=0.08s
+test      :   155 windows, features=(155, 11), extraction=0.08s
+
+------------------------------------------------------------------------
+SOURCE LOAD: 0 hp
+Training windows: 118; source-validation windows: 30
+Fit time: 0.570s
+Source-validation accuracy: 1.000000
+Source-validation macro-F1: 1.000000
+Source-validation classification report:
+              precision    recall  f1-score   support
+
+     healthy       1.00      1.00      1.00         3
+       inner       1.00      1.00      1.00         9
+       outer       1.00      1.00      1.00         9
+        ball       1.00      1.00      1.00         9
+
+    accuracy                           1.00        30
+   macro avg       1.00      1.00      1.00        30
+weighted avg       1.00      1.00      1.00        30
+
+Confusion matrix (labels=['healthy', 'inner', 'outer', 'ball']):
+[[3 0 0 0]
+ [0 9 0 0]
+ [0 0 9 0]
+ [0 0 0 9]]
+Unscored test inference: source=0 hp -> target=0 hp; windows=34; time=0.061s
+Unscored test inference: source=0 hp -> target=1 hp; windows=40; time=0.063s
+Unscored test inference: source=0 hp -> target=2 hp; windows=40; time=0.063s
+Unscored test inference: source=0 hp -> target=3 hp; windows=41; time=0.064s
+
+------------------------------------------------------------------------
+SOURCE LOAD: 1 hp
+Training windows: 136; source-validation windows: 36
+Fit time: 0.579s
+Source-validation accuracy: 1.000000
+Source-validation macro-F1: 1.000000
+Source-validation classification report:
+              precision    recall  f1-score   support
+
+     healthy       1.00      1.00      1.00         9
+       inner       1.00      1.00      1.00         9
+       outer       1.00      1.00      1.00         9
+        ball       1.00      1.00      1.00         9
+
+    accuracy                           1.00        36
+   macro avg       1.00      1.00      1.00        36
+weighted avg       1.00      1.00      1.00        36
+
+Confusion matrix (labels=['healthy', 'inner', 'outer', 'ball']):
+[[9 0 0 0]
+ [0 9 0 0]
+ [0 0 9 0]
+ [0 0 0 9]]
+Unscored test inference: source=1 hp -> target=0 hp; windows=34; time=0.072s
+Unscored test inference: source=1 hp -> target=1 hp; windows=40; time=0.067s
+Unscored test inference: source=1 hp -> target=2 hp; windows=40; time=0.073s
+Unscored test inference: source=1 hp -> target=3 hp; windows=41; time=0.073s
+
+------------------------------------------------------------------------
+SOURCE LOAD: 2 hp
+Training windows: 136; source-validation windows: 36
+Fit time: 0.568s
+Source-validation accuracy: 1.000000
+Source-validation macro-F1: 1.000000
+Source-validation classification report:
+              precision    recall  f1-score   support
+
+     healthy       1.00      1.00      1.00         9
+       inner       1.00      1.00      1.00         9
+       outer       1.00      1.00      1.00         9
+        ball       1.00      1.00      1.00         9
+
+    accuracy                           1.00        36
+   macro avg       1.00      1.00      1.00        36
+weighted avg       1.00      1.00      1.00        36
+
+Confusion matrix (labels=['healthy', 'inner', 'outer', 'ball']):
+[[9 0 0 0]
+ [0 9 0 0]
+ [0 0 9 0]
+ [0 0 0 9]]
+Unscored test inference: source=2 hp -> target=0 hp; windows=34; time=0.065s
+Unscored test inference: source=2 hp -> target=1 hp; windows=40; time=0.065s
+Unscored test inference: source=2 hp -> target=2 hp; windows=40; time=0.067s
+Unscored test inference: source=2 hp -> target=3 hp; windows=41; time=0.069s
+
+------------------------------------------------------------------------
+SOURCE LOAD: 3 hp
+Training windows: 137; source-validation windows: 37
+Fit time: 0.610s
+Source-validation accuracy: 1.000000
+Source-validation macro-F1: 1.000000
+Source-validation classification report:
+              precision    recall  f1-score   support
+
+     healthy       1.00      1.00      1.00         9
+       inner       1.00      1.00      1.00        10
+       outer       1.00      1.00      1.00         9
+        ball       1.00      1.00      1.00         9
+
+    accuracy                           1.00        37
+   macro avg       1.00      1.00      1.00        37
+weighted avg       1.00      1.00      1.00        37
+
+Confusion matrix (labels=['healthy', 'inner', 'outer', 'ball']):
+[[ 9  0  0  0]
+ [ 0 10  0  0]
+ [ 0  0  9  0]
+ [ 0  0  0  9]]
+Unscored test inference: source=3 hp -> target=0 hp; windows=34; time=0.073s
+Unscored test inference: source=3 hp -> target=1 hp; windows=40; time=0.084s
+Unscored test inference: source=3 hp -> target=2 hp; windows=40; time=0.085s
+Unscored test inference: source=3 hp -> target=3 hp; windows=41; time=0.072s
+
+========================================================================
+COMPLETE
+Source-validation summary: data/processed/cwru/baseline/cwru_envelope_baseline.json
+Feature matrix: data/processed/cwru/baseline/cwru_envelope_features.csv
+Unscored test predictions: data/processed/cwru/baseline/cwru_envelope_test_predictions.csv
+Total elapsed: 4.39s
+Test labels were not scored. Do not report target-test metrics before results freeze.

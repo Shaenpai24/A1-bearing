@@ -10,4 +10,8 @@ CENV-1,,,baseline,CWRU source 1 hp,22,136,,,,0.6132,,,,,,macro_f1,1.0,,false
 CENV-2,,,baseline,CWRU source 2 hp,22,136,,,,0.6250,,,,,,macro_f1,1.0,,false
 CENV-3,,,baseline,CWRU source 3 hp,22,137,,,,0.5984,,,,,,macro_f1,1.0,,false
 PENV,,,baseline,Paderborn envelope baseline,22,2613,,,,1.7343,,,,,,macro_f1,0.166747,,true
-FUSION,,,fusion,CWRU validation-weighted 1D+2D smoke,,,,,none,0.08,,,,,,macro_f1,0.1481,,false
+FUSION,,,fusion,CWRU validation-weighted 1D+2D (alpha_1d=0.25),,,,,none,0.08,,,,,,macro_f1,1.000000,,false
+C2D-0-ATTN,2026-11-14,a16e900,2d_attn,CWRU source 0 hp frequency-attention,22,118,30,60,epoch_limit,7.9435,,,6,4,23562,macro_f1,0.714286,30,false
+PENV-OFF,2026-11-14,a16e900,baseline,Paderborn official split envelope baseline,22,3116,,,,0.9456,,,,,,macro_f1,0.166465,,false
+PB1D-DEV1,2026-11-14,a16e900,core2_dev1,Paderborn 1-D CNN per-window norm + BN + Dropout(0.3),22,3116,6,294,early_stopping_5_checks,59.7307,,,6,0,56579,macro_f1,0.464463,1,false
+C1D-0-DEV2,2026-11-14,a16e900,1d_dev2,CWRU source 0 hp 1-D CNN per-window z-score norm,22,118,30,60,epoch_limit,7.3405,,,6,0,56260,macro_f1,1.000000,30,false

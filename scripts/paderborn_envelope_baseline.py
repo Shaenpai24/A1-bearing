@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import argparse
 from pathlib import Path
 import json
 import time
@@ -429,11 +430,12 @@ def evaluate(name, y_true, y_pred):
 # ============================================================
 
 def main():
-
-    OUTPUT_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    parser.add_argument("--score-test", action="store_true", help="Evaluate test partition (only permitted at results freeze).")
+    args = parser.parse_args()
+    out_dir = args.output_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     print()
     print("=" * 70)
@@ -561,7 +563,7 @@ def main():
     )
 
     # --------------------------------------------------------
-    # Test
+    # Test (inference-only unless --score-test is passed at freeze)
     # --------------------------------------------------------
 
     test_start = time.perf_counter()
@@ -577,11 +579,15 @@ def main():
         - test_start
     )
 
-    test_metrics = evaluate(
-        "TEST PERFORMANCE",
-        y_test,
-        test_predictions,
-    )
+    if args.score_test:
+        test_metrics = evaluate(
+            "TEST PERFORMANCE",
+            y_test,
+            test_predictions,
+        )
+    else:
+        print("\nTest scoring DISABLED (inference-only; labels not evaluated).")
+        test_metrics = None
 
     # --------------------------------------------------------
     # Save predictions
@@ -596,7 +602,7 @@ def main():
     ] = test_predictions
 
     test_output.to_csv(
-        OUTPUT_DIR
+        out_dir
         / "paderborn_envelope_test_predictions.csv",
         index=False,
     )
@@ -634,7 +640,7 @@ def main():
     )
 
     feature_df.to_csv(
-        OUTPUT_DIR
+        out_dir
         / "paderborn_envelope_features.csv",
         index=False,
     )
@@ -680,12 +686,12 @@ def main():
         "validation":
             validation_metrics,
 
-        "test":
-            test_metrics,
+        "test_scored": bool(args.score_test),
+        "test": test_metrics,
     }
 
     with (
-        OUTPUT_DIR
+        out_dir
         / "paderborn_envelope_baseline.json"
     ).open(
         "w",
@@ -708,15 +714,13 @@ def main():
         f"{validation_metrics['macro_f1']:.6f}"
     )
 
-    print(
-        f"Test Macro-F1       : "
-        f"{test_metrics['macro_f1']:.6f}"
-    )
+    if test_metrics is not None:
+        print(f"Test Macro-F1        : {test_metrics['macro_f1']:.6f}")
 
     print()
     print(
         f"Output directory:"
-        f"\n  {OUTPUT_DIR}"
+        f"\n  {out_dir}"
     )
 
 
