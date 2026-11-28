@@ -1,6 +1,3 @@
-cd ~/Documents/A1-bearing
-
-cat > .gitignore <<'EOF'
 # Python environments
 venv/
 .venv/

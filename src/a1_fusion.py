@@ -65,6 +65,7 @@ def choose_validation_weight(
             f1_score(
                 validation_labels,
                 predictions,
+                labels=[0, 1, 2, 3],
                 average="macro",
                 zero_division=0,
             )

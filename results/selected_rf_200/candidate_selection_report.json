@@ -1,0 +1,182 @@
+{
+  "tie_break_rule": "Shallower max_depth wins exact validation macro-F1 ties (10 > 20 > unrestricted)",
+  "selected_by_context": {
+    "cwru_0hp": {
+      "selected_max_depth": "10",
+      "validation_macro_f1": 1.0,
+      "n_train": 118
+    },
+    "cwru_1hp": {
+      "selected_max_depth": "10",
+      "validation_macro_f1": 1.0,
+      "n_train": 136
+    },
+    "cwru_2hp": {
+      "selected_max_depth": "10",
+      "validation_macro_f1": 1.0,
+      "n_train": 136
+    },
+    "cwru_3hp": {
+      "selected_max_depth": "10",
+      "validation_macro_f1": 1.0,
+      "n_train": 137
+    },
+    "paderborn": {
+      "selected_max_depth": "10",
+      "validation_macro_f1": 0.1664652973553497,
+      "n_train": 3116
+    }
+  },
+  "all_15_candidates": [
+    {
+      "run_id": "CENV200-0-d10",
+      "context": "cwru_0hp",
+      "n_train": 118,
+      "max_depth": "10",
+      "fit_seconds": 0.4741866789991036,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": true
+    },
+    {
+      "run_id": "CENV200-0-d20",
+      "context": "cwru_0hp",
+      "n_train": 118,
+      "max_depth": "20",
+      "fit_seconds": 0.4115259639984288,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": false
+    },
+    {
+      "run_id": "CENV200-0-dunrestricted",
+      "context": "cwru_0hp",
+      "n_train": 118,
+      "max_depth": "unrestricted",
+      "fit_seconds": 0.3925085329974536,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": false
+    },
+    {
+      "run_id": "CENV200-1-d10",
+      "context": "cwru_1hp",
+      "n_train": 136,
+      "max_depth": "10",
+      "fit_seconds": 0.43454467199990177,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": true
+    },
+    {
+      "run_id": "CENV200-1-d20",
+      "context": "cwru_1hp",
+      "n_train": 136,
+      "max_depth": "20",
+      "fit_seconds": 0.4405865580010868,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": false
+    },
+    {
+      "run_id": "CENV200-1-dunrestricted",
+      "context": "cwru_1hp",
+      "n_train": 136,
+      "max_depth": "unrestricted",
+      "fit_seconds": 0.4449676449985418,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": false
+    },
+    {
+      "run_id": "CENV200-2-d10",
+      "context": "cwru_2hp",
+      "n_train": 136,
+      "max_depth": "10",
+      "fit_seconds": 0.4022289640015515,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": true
+    },
+    {
+      "run_id": "CENV200-2-d20",
+      "context": "cwru_2hp",
+      "n_train": 136,
+      "max_depth": "20",
+      "fit_seconds": 0.44460344899925985,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": false
+    },
+    {
+      "run_id": "CENV200-2-dunrestricted",
+      "context": "cwru_2hp",
+      "n_train": 136,
+      "max_depth": "unrestricted",
+      "fit_seconds": 0.5007458649997716,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": false
+    },
+    {
+      "run_id": "CENV200-3-d10",
+      "context": "cwru_3hp",
+      "n_train": 137,
+      "max_depth": "10",
+      "fit_seconds": 0.4288545419985894,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": true
+    },
+    {
+      "run_id": "CENV200-3-d20",
+      "context": "cwru_3hp",
+      "n_train": 137,
+      "max_depth": "20",
+      "fit_seconds": 0.4387700999977824,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": false
+    },
+    {
+      "run_id": "CENV200-3-dunrestricted",
+      "context": "cwru_3hp",
+      "n_train": 137,
+      "max_depth": "unrestricted",
+      "fit_seconds": 0.47880036100104917,
+      "validation_accuracy": 1.0,
+      "validation_macro_f1": 1.0,
+      "selected": false
+    },
+    {
+      "run_id": "PENV200-d10",
+      "context": "paderborn",
+      "n_train": 3116,
+      "max_depth": "10",
+      "fit_seconds": 0.6138614139999845,
+      "validation_accuracy": 0.33279656468062263,
+      "validation_macro_f1": 0.1664652973553497,
+      "selected": true
+    },
+    {
+      "run_id": "PENV200-d20",
+      "context": "paderborn",
+      "n_train": 3116,
+      "max_depth": "20",
+      "fit_seconds": 0.592590479998762,
+      "validation_accuracy": 0.33279656468062263,
+      "validation_macro_f1": 0.1664652973553497,
+      "selected": false
+    },
+    {
+      "run_id": "PENV200-dunrestricted",
+      "context": "paderborn",
+      "n_train": 3116,
+      "max_depth": "unrestricted",
+      "fit_seconds": 0.621193710998341,
+      "validation_accuracy": 0.33279656468062263,
+      "validation_macro_f1": 0.1664652973553497,
+      "selected": false
+    }
+  ]
+}

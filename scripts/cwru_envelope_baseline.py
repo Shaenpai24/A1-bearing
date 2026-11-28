@@ -7,6 +7,7 @@ load's test partition but does NOT read test labels for scoring.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import time
 from pathlib import Path
@@ -107,7 +108,7 @@ def envelope_features(window: np.ndarray, load_hp: int) -> np.ndarray:
     return result
 
 
-def load_recordings():
+def load_recordings(include_test: bool = False):
     if not DATA_DIR.exists():
         raise FileNotFoundError(
             f"{DATA_DIR} does not exist. Run src/preprocess_cwru.py first."
@@ -130,7 +131,7 @@ def load_recordings():
             # Copy arrays before closing the NPZ handle.
             parts = {
                 part: np.asarray(data[part], dtype=np.float32).copy()
-                for part in ("train", "validation", "test")
+                for part in (("train", "validation", "test") if include_test else ("train", "validation"))
             }
         records.append(
             {
@@ -178,9 +179,12 @@ def build_partition(records, partition):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--score-test", action="store_true")
+    args = parser.parse_args()
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-    records = load_recordings()
+    records = load_recordings(include_test=args.score_test)
 
     print("=" * 72)
     print("CWRU A1 CLASSICAL ENVELOPE BASELINE")
@@ -194,7 +198,7 @@ def main():
 
     partitions = {}
     extraction_seconds = {}
-    for part in ("train", "validation", "test"):
+    for part in (("train", "validation", "test") if args.score_test else ("train", "validation")):
         X, y, meta, elapsed = build_partition(records, part)
         partitions[part] = (X, y, meta)
         extraction_seconds[part] = elapsed
@@ -202,7 +206,7 @@ def main():
 
     X_train_all, y_train_all, meta_train_all = partitions["train"]
     X_val_all, y_val_all, meta_val_all = partitions["validation"]
-    X_test_all, _y_test_unused, meta_test_all = partitions["test"]
+    X_test_all, _y_test_unused, meta_test_all = partitions["test"] if args.score_test else (None, None, None)
 
     all_predictions = []
     source_validation_summary = []
@@ -287,9 +291,8 @@ def main():
             }
         )
 
-        # Unscored inference over every target-load test partition.
-        # Do not index, compare, or save test labels.
-        for target_load in sorted(RPM_BY_LOAD):
+        # Only access test windows if --score-test is explicitly passed.
+        for target_load in (sorted(RPM_BY_LOAD) if args.score_test else []):
             target_mask = meta_test_all["load_hp"].to_numpy() == target_load
             target_indices = np.flatnonzero(target_mask)
             if len(target_indices) == 0:

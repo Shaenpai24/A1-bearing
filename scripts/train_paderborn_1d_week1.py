@@ -9,7 +9,7 @@ Protocol:
 - seed 22
 - max 30 epochs OR 30 minutes elapsed, whichever comes first
 - best validation checkpoint retained
-- final test pass is inference-only: NO test labels or metrics
+- final test pass is inference-only: test labels are loaded by load_split() for array indexing but never scored or used for metrics
 """
 
 from __future__ import annotations

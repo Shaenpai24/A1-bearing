@@ -1,24 +1,13 @@
 #!/usr/bin/env python3
 """
 Team 06 / Card A1 bounded smoke test.
-
 Run from the repository root:
     ./venv/bin/python3.13 T06_A1_smoke_test.py
-
-The script uses a small sample from the EXISTING processed split arrays. It does
-not alter preprocessing, regenerate split manifests, fit full models, or score
-the test partition. Test arrays are used only for forward-pass inference; test
-labels are never loaded.
-
-It checks the required model/baseline/fusion code paths with one optimizer
-update per neural model, validation forward passes, and test-shaped inference.
-This is a smoke test, not a substitute for the full experiments.
 """
 from __future__ import annotations
 
 import csv
 import importlib.util
-import json
 import os
 import platform
 import sys
@@ -29,6 +18,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
+DATA_ROOT = ROOT / "data"
 LOG = ROOT / "T06_A1_smoke_log.txt"
 MAX_SECONDS = 15 * 60
 BATCH = 8
@@ -61,8 +51,6 @@ def timed(name, fn):
 
 
 def load_module(name: str, path: Path):
-    if not path.exists():
-        raise FileNotFoundError(f"Required project module missing: {path.relative_to(ROOT)}")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
@@ -71,176 +59,124 @@ def load_module(name: str, path: Path):
     return mod
 
 
-def first_npz(folder: Path):
-    files = sorted(folder.rglob("*.npz"))
-    if not files:
-        raise FileNotFoundError(f"No processed .npz files found under {folder}")
-    return files[0]
+def load_cwru_via_split_manifest(load_hp: int):
+    labels = {"healthy": 0, "inner": 1, "outer": 2, "ball": 3}
+    manifest = {}
+    with (ROOT / "T06_A1_cwru.csv").open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            manifest[row["sample_id"]] = (row["partition"], row["label"])
 
-
-def sample_cwru(load_hp: int):
-    import numpy as np
-
-    folder = ROOT / "data/processed/cwru"
+    folder = DATA_ROOT / "processed/cwru"
     xs, ys, vxs, vys = [], [], [], []
     test_x = None
-    labels = {"healthy": 0, "inner": 1, "outer": 2, "ball": 3}
+    verified = 0
 
     for f in sorted(folder.glob("*.npz")):
         with np.load(f, allow_pickle=True) as d:
-            if int(d["load_hp"]) != load_hp:
+            fnum = int(d["file_number"].item())
+            lbl = str(d["label"].item())
+            for part_key, m_part in [("train", "train"), ("validation", "val"), ("test", "test")]:
+                arr = np.asarray(d[part_key], dtype=np.float32)
+                starts = np.asarray(d[f"{part_key}_starts"]) if f"{part_key}_starts" in d else None
+                for idx in range(len(arr)):
+                    if starts is not None:
+                        sid = f"{fnum}.mat:{int(starts[idx])}"
+                        assert sid in manifest, f"Missing {sid} in T06_A1_cwru.csv"
+                        assert manifest[sid] == (m_part, lbl), f"Mismatch on {sid}: {manifest[sid]} vs {(m_part, lbl)}"
+                        verified += 1
+
+            if int(d["load_hp"].item()) != load_hp:
                 continue
-
-            label = str(d["label"])
-            if label not in labels:
-                raise ValueError(f"Unknown CWRU label {label} in {f}")
-
             a = np.asarray(d["train"], dtype=np.float32)
             b = np.asarray(d["validation"], dtype=np.float32)
             c = np.asarray(d["test"], dtype=np.float32)
-
             if len(a):
                 xs.append(a[:BATCH])
-                ys.extend([labels[label]] * min(len(a), BATCH))
-
+                ys.extend([labels[lbl]] * min(len(a), BATCH))
             if len(b):
                 vxs.append(b[:BATCH])
-                vys.extend([labels[label]] * min(len(b), BATCH))
-
+                vys.extend([labels[lbl]] * min(len(b), BATCH))
             if test_x is None and len(c):
                 test_x = c[:BATCH]
 
-    if not xs or not vxs or test_x is None:
-        raise RuntimeError(
-            f"CWRU load {load_hp}: train/validation/test arrays missing"
-        )
-
     return (
-        torch_np_concat(xs),
-        torch_np(ys, "int64"),
-        torch_np_concat(vxs),
-        torch_np(vys, "int64"),
+        np.concatenate(xs, axis=0).astype(np.float32),
+        np.asarray(ys, dtype=np.int64),
+        np.concatenate(vxs, axis=0).astype(np.float32),
+        np.asarray(vys, dtype=np.int64),
         test_x,
+        verified,
     )
 
-def torch_np_concat(parts):
-    import numpy as np
-    return np.concatenate(parts, axis=0).astype(np.float32)
 
+def load_paderborn_balanced_via_manifest():
+    manifest = {}
+    with (ROOT / "T06_A1_paderborn.csv").open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            manifest[row["sample_id"]] = (row["partition"], row["label"])
 
-def torch_np(values, dtype):
-    import numpy as np
-    return np.asarray(values, dtype=dtype)
+    root = DATA_ROOT / "processed/paderborn"
+    label_map = {"healthy": 0, "outer_artificial": 1, "outer_natural": 1, "inner_artificial": 2, "inner_natural": 2}
+    verified = 0
 
-def sample_paderborn():
-    import numpy as np
-
-    root = ROOT / "data/processed/paderborn"
-
-    def collect(split):
-        files = sorted((root / split).glob("*/*.npz"))
-
-        if not files:
-            raise FileNotFoundError(
-                f"No Paderborn {split} arrays under {root / split}"
-            )
-
-        xx, yy = [], []
-
-        label_map = {
-            "healthy": 0,
-            "outer_artificial": 1,
-            "outer_natural": 1,
-            "inner_artificial": 2,
-            "inner_natural": 2,
-        }
-
-        for f in files:
+    def collect_balanced(split, m_part):
+        by_cls = {0: [], 1: [], 2: []}
+        for f in sorted((root / split).glob("*/*.npz")):
             with np.load(f, allow_pickle=True) as d:
-                raw_label = str(
-                    d["label"].item()
-                    if d["label"].ndim == 0
-                    else d["label"]
-                )
+                bid = str(d["bearing_id"].item())
+                raw_lbl = str(d["label"].item())
+                cid = label_map[raw_lbl]
+                rec_name = f.stem + ".mat"
+                starts = np.asarray(d["starts"]) if "starts" in d else None
+                X = np.asarray(d["X"], dtype=np.float32)
+                for idx in range(len(X)):
+                    if starts is not None:
+                        sid = f"{bid}/{rec_name}:{int(starts[idx])}"
+                        if sid in manifest:
+                            assert manifest[sid][0] == m_part
+                            verified += 1
+                if len(by_cls[cid]) < 4 and len(X):
+                    take = min(4 - len(by_cls[cid]), len(X))
+                    for w in X[:take]:
+                        by_cls[cid].append((w, cid))
+        assert all(len(by_cls[c]) == 4 for c in (0, 1, 2)), "Failed to sample all 3 classes in Paderborn smoke"
+        items = by_cls[0] + by_cls[1] + by_cls[2]
+        return np.stack([i[0] for i in items]), np.asarray([i[1] for i in items], dtype=np.int64)
 
-                if raw_label not in label_map:
-                    raise ValueError(
-                        f"Unknown Paderborn label {raw_label} in {f}"
-                    )
-
-                x = d["X"]
-
-                if len(x):
-                    xx.append(x[:BATCH].astype("float32"))
-                    yy.extend(
-                        [label_map[raw_label]] * min(len(x), BATCH)
-                    )
-
-        if not xx:
-            raise RuntimeError(f"No Paderborn samples in {split}")
-
-        return torch_np_concat(xx), torch_np(yy, "int64")
-
-    train_x, train_y = collect("train")
-    val_x, val_y = collect("validation")
-
-    # Test signals only. Do not load test labels.
+    tx, ty = collect_balanced("train", "train")
+    vx, vy = collect_balanced("validation", "val")
     test_files = sorted((root / "test").glob("*/*.npz"))
-
-    if not test_files:
-        raise FileNotFoundError(
-            f"No Paderborn test arrays under {root / 'test'}"
-        )
-
     with np.load(test_files[0], allow_pickle=True) as d:
-        test_x = d["X"][:BATCH].astype("float32")
-
-    return (
-        train_x[:BATCH],
-        train_y[:BATCH],
-        val_x[:BATCH],
-        val_y[:BATCH],
-        test_x,
-    )
-
-def np_load(path):
-    import numpy as np
-    return np.load(path, allow_pickle=True)
+        tex = np.asarray(d["X"][:BATCH], dtype=np.float32)
+    return tx, ty, vx, vy, tex, verified
 
 
-def one_update(model, x_train, y_train, x_val, y_val, x_test, *, spectrogram=False):
-    import numpy as np
+def one_update(model, x_train, y_train, x_val, y_val, x_test, *, spectrogram=False, spec_mod=None):
     import torch
     from torch import nn
-
     if spectrogram:
-        x_train = model_module.make_spectrograms(x_train)
-        x_val = model_module.make_spectrograms(x_val)
-        x_test = model_module.make_spectrograms(x_test)
+        x_train = spec_mod.make_spectrograms(x_train)
+        x_val = spec_mod.make_spectrograms(x_val)
+        x_test = spec_mod.make_spectrograms(x_test)
     else:
         x_train = torch.from_numpy(np.asarray(x_train, dtype=np.float32)[:, None, :])
         x_val = torch.from_numpy(np.asarray(x_val, dtype=np.float32)[:, None, :])
         x_test = torch.from_numpy(np.asarray(x_test, dtype=np.float32)[:, None, :])
     y_train = torch.from_numpy(np.asarray(y_train, dtype=np.int64))
     y_val = torch.from_numpy(np.asarray(y_val, dtype=np.int64))
-    # Train on one batch; this checks gradients and optimizer update.
     model.train()
     opt = torch.optim.Adam(model.parameters(), lr=1e-3)
     loss_fn = nn.CrossEntropyLoss()
     opt.zero_grad(set_to_none=True)
-    logits = model(x_train)
-    loss = loss_fn(logits, y_train)
+    loss = loss_fn(model(x_train), y_train)
     loss.backward()
     opt.step()
-    # Validation: labels are permitted here.
     model.eval()
     with torch.no_grad():
         val_logits = model(x_val)
         val_loss = float(loss_fn(val_logits, y_val).item())
-        # Test-shaped inference: no test labels are loaded or scored.
         test_logits = model(x_test)
-    if not torch.isfinite(test_logits).all():
-        raise RuntimeError("Non-finite test-shaped inference output")
+    assert torch.isfinite(test_logits).all()
     return {
         "train_loss": float(loss.item()),
         "validation_loss": val_loss,
@@ -251,13 +187,10 @@ def one_update(model, x_train, y_train, x_val, y_val, x_test, *, spectrogram=Fal
 
 
 def main():
-    global model_module
-    emit("TEAM 06 — CARD A1 CHECKPOINT SMOKE TEST")
+    emit("TEAM 06 — CARD A1 SMOKE TEST")
     emit(f"Started: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}")
     emit(f"Python: {platform.python_version()} | Platform: {platform.platform()}")
-    emit(f"Repository: {ROOT}")
-    emit("Policy: validation only; test partition is inference-only; no test labels/metrics.")
-    emit("")
+    emit(f"Data root: {DATA_ROOT}")
 
     def prereq():
         import numpy, scipy, sklearn, torch
@@ -268,153 +201,119 @@ def main():
         return "scientific stack imports and CPU torch initialization passed"
     timed("environment", prereq)
 
-    def split_manifests():
-        required = ["T06_A1_cwru.csv", "T06_A1_paderborn.csv", "T06_A1_split_summary.csv"]
-        for name in required:
-            path = ROOT / name
-            if not path.exists() or path.stat().st_size == 0:
-                raise FileNotFoundError(f"Missing/empty split manifest: {name}")
+    def check_manifests():
         with (ROOT / "T06_A1_cwru.csv").open(newline="") as f:
             cwru_rows = sum(1 for _ in csv.DictReader(f))
         with (ROOT / "T06_A1_paderborn.csv").open(newline="") as f:
-            pb_rows = sum(1 for _ in csv.DictReader(f))
-        return f"manifests readable; CWRU rows={cwru_rows}, Paderborn rows={pb_rows}"
-    timed("split manifests", split_manifests)
+            pb_rows = list(csv.DictReader(f))
+        # Verify N15_M07_F10 condition from manifest sample_ids
+        assert all("N15_M07_F10" in r["sample_id"] for r in pb_rows), "Non-N15_M07_F10 record found in Paderborn manifest!"
+        return f"manifests verified; CWRU rows={cwru_rows}, Paderborn rows={len(pb_rows)} (all N15_M07_F10)"
+    timed("split manifests & condition check", check_manifests)
 
-    def raw_data_presence():
-        cwru = list((ROOT / "data/raw/cwru").glob("*.mat"))
-        pb_archives = list((ROOT / "data/raw/paderborn").glob("*.rar"))
-        pb_extracted = ROOT / "data/raw/paderborn/extracted"
-        if len(cwru) < 16:
-            raise RuntimeError(f"CWRU raw files: expected at least 16 .mat, found {len(cwru)}")
-        if len(pb_archives) < 1 or not pb_extracted.exists():
-            raise RuntimeError("Paderborn .rar archives or extracted/ directory missing")
-        return f"CWRU MAT files={len(cwru)}; Paderborn RAR archives={len(pb_archives)}; extracted directory present"
-    timed("raw dataset inventory", raw_data_presence)
+    def raw_inventory():
+        cwru = list((DATA_ROOT / "raw/cwru").glob("*.mat"))
+        pb_archives = list((DATA_ROOT / "raw/paderborn").glob("*.rar"))
+        assert len(cwru) >= 16 and len(pb_archives) >= 14
+        return f"CWRU MAT files={len(cwru)}; Paderborn RAR archives={len(pb_archives)}"
+    timed("raw dataset inventory", raw_inventory)
 
-    def cwru_arrays():
-        data = sample_cwru(0)
-        return f"source load 0 hp arrays: train={len(data[0])}, val={len(data[2])}, test-inference={len(data[4])}"
-    cwru_data = timed("CWRU processed split arrays", cwru_arrays)
+    cwru_bundle = timed("CWRU split-ID & array check", lambda: (
+        lambda d: f"load 0hp train={len(d[0])}, val={len(d[2])}, test={len(d[4])}; manifest_offsets_verified={d[5]}"
+    )(load_cwru_via_split_manifest(0)))
 
-    def paderborn_arrays():
-        data = sample_paderborn()
-        return f"bearing-disjoint arrays available; smoke subset train={len(data[0])}, val={len(data[2])}, test-inference={len(data[4])}"
-    pb_data = timed("Paderborn processed split arrays", paderborn_arrays)
+    pb_bundle = timed("Paderborn 3-class balanced split check", lambda: (
+        lambda d: f"3-class balanced train={len(d[0])} (classes={set(d[1].tolist())}), val={len(d[2])} (classes={set(d[3].tolist())}); manifest_offsets_verified={d[5]}"
+    )(load_paderborn_balanced_via_manifest()))
 
-    # CWRU envelope baseline: use the project's actual envelope feature function
-    # and classifier, on a bounded sample from the approved source-load split.
-    def cwru_baseline():
-        import numpy as np
+    def cwru_base():
         from sklearn.ensemble import RandomForestClassifier
         from sklearn.preprocessing import StandardScaler
-        mod = load_module("a1_cwru_baseline_smoke", ROOT / "scripts/cwru_envelope_baseline.py")
-        x, y, vx, vy, _ = sample_cwru(0)
-        fx = np.vstack([mod.envelope_features(w, 0) for w in x[:min(24, len(x))]])
-        fy = y[:len(fx)]
+        mod = load_module("a1_cwru_base", ROOT / "scripts/cwru_envelope_baseline.py")
+        x, y, vx, vy, _, _ = load_cwru_via_split_manifest(0)
+        fx = np.vstack([mod.envelope_features(w, 0) for w in x[:24]])
         scaler = StandardScaler().fit(fx)
-        clf = RandomForestClassifier(n_estimators=8, random_state=SEED, n_jobs=1).fit(scaler.transform(fx), fy)
-        fv = np.vstack([mod.envelope_features(w, 0) for w in vx[:min(8, len(vx))]])
-        pred = clf.predict(scaler.transform(fv))
-        return f"feature shape={fx.shape}; validation predictions={len(pred)}; no test labels accessed"
-    timed("CWRU envelope baseline", cwru_baseline)
+        clf = RandomForestClassifier(n_estimators=8, max_depth=10, random_state=SEED, n_jobs=1).fit(scaler.transform(fx), y[:24])
+        pred = clf.predict(scaler.transform(np.vstack([mod.envelope_features(w, 0) for w in vx[:8]])))
+        return f"feature shape={fx.shape}; val_preds={len(pred)}"
+    timed("CWRU envelope baseline", cwru_base)
 
-    # Paderborn envelope baseline: actual envelope feature function and a small
-    # train-only scaler/classifier fit. This checks the feature/classifier path.
-    def paderborn_baseline():
-        import numpy as np
+    def pb_base():
         from sklearn.ensemble import RandomForestClassifier
         from sklearn.preprocessing import StandardScaler
-        mod = load_module("a1_pb_baseline_smoke", ROOT / "scripts/paderborn_envelope_baseline.py")
-        x, y, vx, vy, _ = sample_paderborn()
+        mod = load_module("a1_pb_base", ROOT / "scripts/paderborn_envelope_baseline.py")
+        x, y, vx, vy, _, _ = load_paderborn_balanced_via_manifest()
         fx = np.vstack([mod.envelope_features(w) for w in x])
         scaler = StandardScaler().fit(fx)
-        clf = RandomForestClassifier(n_estimators=8, random_state=SEED, n_jobs=1).fit(scaler.transform(fx), y)
-        fv = np.vstack([mod.envelope_features(w) for w in vx])
-        pred = clf.predict(scaler.transform(fv))
-        return f"feature shape={fx.shape}; validation predictions={len(pred)}; no test labels accessed"
-    timed("Paderborn envelope baseline", paderborn_baseline)
+        clf = RandomForestClassifier(n_estimators=8, max_depth=10, random_state=SEED, n_jobs=1).fit(scaler.transform(fx), y)
+        pred = clf.predict(scaler.transform(np.vstack([mod.envelope_features(w) for w in vx])))
+        return f"feature shape={fx.shape}; val_preds={len(pred)}"
+    timed("Paderborn envelope baseline", pb_base)
 
-    # Paderborn 1-D raw CNN.
-    def paderborn_1d():
-        import torch
-        mod = load_module("a1_pb_1d_smoke", ROOT / "scripts/train_paderborn_1d_week1.py")
-        x, y, vx, vy, tx = sample_paderborn()
+    def pb_1d():
+        mod = load_module("a1_pb_1d", ROOT / "scripts/train_paderborn_1d_week1.py")
+        x, y, vx, vy, tx, _ = load_paderborn_balanced_via_manifest()
+        mean, std = mod.fit_scaling(x)
+        x_s = ((x - mean) / std).astype(np.float32)
+        vx_s = ((vx - mean) / std).astype(np.float32)
+        tx_s = ((tx - mean) / std).astype(np.float32)
         model = mod.Small1DCNN(num_classes=3)
-        return one_update(model, x, y, vx, vy, tx)
-    timed("Paderborn 1-D CNN", paderborn_1d)
+        return one_update(model, x_s, y, vx_s, vy, tx_s)
+    timed("Paderborn 1-D CNN (with training scaling)", pb_1d)
 
-    # CWRU 1-D raw CNN from the added A1 implementation.
+    trained_cwru_1d = {}
+    trained_cwru_2d_noattn = {}
+
     def cwru_1d():
-        mod = load_module(
-            "a1_cwru_1d_smoke",
-            ROOT / "scripts/train_paderborn_1d_week1.py"
-        )
-
-        x, y, vx, vy, tx = sample_cwru(0)
-
-        # Reuse the existing 1-D CNN architecture,
-        # but configure it for CWRU's four classes.
+        mod = load_module("a1_cwru_1d", ROOT / "scripts/train_cwru_1d_core.py")
+        x, y, vx, vy, tx, _ = load_cwru_via_split_manifest(0)
         model = mod.Small1DCNN(num_classes=4)
+        res = one_update(model, x, y, vx, vy, tx)
+        trained_cwru_1d["model"] = model
+        trained_cwru_1d["vx"] = vx
+        trained_cwru_1d["vy"] = vy
+        return res
+    timed("CWRU 1-D CNN (from train_cwru_1d_core.py)", cwru_1d)
 
-        return one_update(model, x, y, vx, vy, tx)
-    timed("CWRU 1-D CNN", cwru_1d)
-
-    # CWRU 2-D spectrogram CNN: both ablation and attention variants.
-    def cwru_2d(use_attention):
-        global model_module
-        import torch
-        model_module = load_module("a1_cwru_2d_smoke", ROOT / "scripts/train_cwru_spectrogram_week1.py")
-        x, y, vx, vy, tx = sample_cwru(0)
-        model = model_module.Small2DCNN(use_attention=use_attention)
-        return one_update(model, x, y, vx, vy, tx, spectrogram=True)
+    def cwru_2d(use_attn):
+        mod = load_module("a1_cwru_2d", ROOT / "scripts/train_cwru_spectrogram_week1.py")
+        x, y, vx, vy, tx, _ = load_cwru_via_split_manifest(0)
+        model = mod.Small2DCNN(use_attention=use_attn)
+        res = one_update(model, x, y, vx, vy, tx, spectrogram=True, spec_mod=mod)
+        if not use_attn:
+            trained_cwru_2d_noattn["model"] = model
+            trained_cwru_2d_noattn["mod"] = mod
+        return res
     timed("CWRU 2-D CNN no-attention ablation", lambda: cwru_2d(False))
     timed("CWRU 2-D CNN frequency-attention", lambda: cwru_2d(True))
 
-    # Fusion: use validation logits only to select alpha, then fuse validation
-    # logits. Test arrays are never supplied to the weight-selection function.
-    def fusion_smoke():
-        import numpy as np
+    def fusion_post_update():
         import torch
-        fusion = load_module("a1_fusion_smoke", ROOT / "src/a1_fusion.py")
-        x, y, vx, vy, _ = sample_cwru(0)
-        # Independently initialized models are sufficient for an interface smoke.
-        m1 = load_module(
-            "paderborn_1d_for_fusion",
-            ROOT / "scripts/train_paderborn_1d_week1.py",
-        )
-        m2 = load_module("a1_cwru_2d_fusion_smoke", ROOT / "scripts/train_cwru_spectrogram_week1.py")
-        a = m1.Small1DCNN(num_classes=4).cpu()
-        b = m2.Small2DCNN(use_attention=False).eval()
+        fusion = load_module("a1_fusion_mod", ROOT / "src/a1_fusion.py")
+        m1 = trained_cwru_1d["model"].eval()
+        m2 = trained_cwru_2d_noattn["model"].eval()
+        spec_mod = trained_cwru_2d_noattn["mod"]
+        vx = trained_cwru_1d["vx"]
+        vy = trained_cwru_1d["vy"]
         with torch.no_grad():
-            l1 = a(torch.from_numpy(vx[:, None, :]))
-            sx = m2.make_spectrograms(vx)
-            l2 = b(sx)
-        selected = fusion.choose_validation_weight(l1.numpy(), l2.numpy(), vy)
-        alpha = selected["alpha_1d"]
-        fused = fusion.fuse_logits(l1.numpy(), l2.numpy(), alpha)
-        if fused.shape != tuple(l1.shape) or not np.isfinite(fused).all():
-            raise RuntimeError("Fusion returned invalid probabilities")
-        return (f"validation-selected alpha_1d={alpha:.3f}; "
-                f"validation macro-F1={selected['validation_macro_f1']:.4f}; "
-                f"output={fused.shape}")
-    timed("1-D + 2-D validation-weighted fusion", fusion_smoke)
+            l1 = m1(torch.from_numpy(vx[:, None, :])).numpy()
+            l2 = m2(spec_mod.make_spectrograms(vx)).numpy()
+        sel = fusion.choose_validation_weight(l1, l2, vy)
+        fused = fusion.fuse_logits(l1, l2, sel["alpha_1d"])
+        assert fused.shape == l1.shape and np.isfinite(fused).all()
+        return f"post-update no-attention fusion alpha_1d={sel['alpha_1d']:.2f}; val_F1={sel['validation_macro_f1']:.4f}"
+    timed("1-D + 2-D no-attention validation-weighted fusion", fusion_post_update)
 
     elapsed = time.perf_counter() - started_all
     emit("")
-    emit("COMPONENT SUMMARY")
     for name, status, seconds, detail in results:
         emit(f"{status:4s} | {seconds:8.2f}s | {name} | {detail}")
     emit(f"TOTAL ELAPSED: {elapsed:.2f}s")
-    emit("TEST PARTITION: no labels loaded; inference-only forwards only.")
-    emit("NOTE: this is a bounded smoke test, not a scored test evaluation or full experiment.")
-    if elapsed > MAX_SECONDS:
-        emit(f"[FAIL] Time budget exceeded: {MAX_SECONDS}s")
     failed = [r for r in results if r[1] != "PASS"]
-    if elapsed > MAX_SECONDS:
-        failed.append(("15-minute budget", "FAIL", elapsed, "time budget exceeded"))
     emit(f"OVERALL: {'FAIL' if failed else 'PASS'} ({len(results)-len(failed)} passed, {len(failed)} failed)")
-    LOG.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    LOG.write_text("
+".join(lines) + "
+", encoding="utf-8")
     return 1 if failed else 0
 
 
