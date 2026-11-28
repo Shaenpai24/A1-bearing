@@ -56,3 +56,4 @@ paderborn_inspection.txt
 
 # Model outputs
 runs/**/best_validation_checkpoint.pt
+*.zip

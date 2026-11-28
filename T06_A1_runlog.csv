@@ -15,18 +15,18 @@ C2D-0-ATTN,2026-11-14,a53fdef20295,attention,CWRU source 0 hp frequency-attentio
 PENV-OFF,2026-11-14,a53fdef20295,baseline,Paderborn official split 300-tree RF (superseded),22,3116,,,classical,0.9456,,,,,,macro_f1,0.166465,,yes
 PB1D-DEV1,2026-11-14,a53fdef20295,dev,Paderborn 1-D CNN per-window norm + BN + Dropout(0.3),22,3116,6,294,early_stop,59.7307,,,6,0,56579,macro_f1,0.464463,1,yes
 C1D-0-DEV2,2026-11-14,a53fdef20295,dev,CWRU source 0 hp 1-D CNN per-window z-score norm,22,118,30,60,epochs,7.3405,,,6,0,56260,macro_f1,1.000000,30,yes
-CENV200-0-d10,2026-11-28,91eddf3f4476,baseline,cwru_0hp 200-tree RF max_depth=10 (selected),22,118,,,classical,0.4742,,,,,,macro_f1,1.000000,,no
+CENV200-0-d10,2026-11-28,91eddf3f4476,baseline,cwru_0hp 200-tree RF max_depth=10 (selected),22,118,,,classical,0.4742,,,,,,macro_f1,1.000000,,yes
 CENV200-0-d20,2026-11-28,91eddf3f4476,baseline,cwru_0hp 200-tree RF max_depth=20,22,118,,,classical,0.4115,,,,,,macro_f1,1.000000,,no
 CENV200-0-dunrestricted,2026-11-28,91eddf3f4476,baseline,cwru_0hp 200-tree RF max_depth=unrestricted,22,118,,,classical,0.3925,,,,,,macro_f1,1.000000,,no
-CENV200-1-d10,2026-11-28,91eddf3f4476,baseline,cwru_1hp 200-tree RF max_depth=10 (selected),22,136,,,classical,0.4345,,,,,,macro_f1,1.000000,,no
+CENV200-1-d10,2026-11-28,91eddf3f4476,baseline,cwru_1hp 200-tree RF max_depth=10 (selected),22,136,,,classical,0.4345,,,,,,macro_f1,1.000000,,yes
 CENV200-1-d20,2026-11-28,91eddf3f4476,baseline,cwru_1hp 200-tree RF max_depth=20,22,136,,,classical,0.4406,,,,,,macro_f1,1.000000,,no
 CENV200-1-dunrestricted,2026-11-28,91eddf3f4476,baseline,cwru_1hp 200-tree RF max_depth=unrestricted,22,136,,,classical,0.4450,,,,,,macro_f1,1.000000,,no
-CENV200-2-d10,2026-11-28,91eddf3f4476,baseline,cwru_2hp 200-tree RF max_depth=10 (selected),22,136,,,classical,0.4022,,,,,,macro_f1,1.000000,,no
+CENV200-2-d10,2026-11-28,91eddf3f4476,baseline,cwru_2hp 200-tree RF max_depth=10 (selected),22,136,,,classical,0.4022,,,,,,macro_f1,1.000000,,yes
 CENV200-2-d20,2026-11-28,91eddf3f4476,baseline,cwru_2hp 200-tree RF max_depth=20,22,136,,,classical,0.4446,,,,,,macro_f1,1.000000,,no
 CENV200-2-dunrestricted,2026-11-28,91eddf3f4476,baseline,cwru_2hp 200-tree RF max_depth=unrestricted,22,136,,,classical,0.5007,,,,,,macro_f1,1.000000,,no
-CENV200-3-d10,2026-11-28,91eddf3f4476,baseline,cwru_3hp 200-tree RF max_depth=10 (selected),22,137,,,classical,0.4289,,,,,,macro_f1,1.000000,,no
+CENV200-3-d10,2026-11-28,91eddf3f4476,baseline,cwru_3hp 200-tree RF max_depth=10 (selected),22,137,,,classical,0.4289,,,,,,macro_f1,1.000000,,yes
 CENV200-3-d20,2026-11-28,91eddf3f4476,baseline,cwru_3hp 200-tree RF max_depth=20,22,137,,,classical,0.4388,,,,,,macro_f1,1.000000,,no
 CENV200-3-dunrestricted,2026-11-28,91eddf3f4476,baseline,cwru_3hp 200-tree RF max_depth=unrestricted,22,137,,,classical,0.4788,,,,,,macro_f1,1.000000,,no
-PENV200-d10,2026-11-28,91eddf3f4476,baseline,paderborn 200-tree RF max_depth=10 (selected),22,3116,,,classical,0.6139,,,,,,macro_f1,0.166465,,no
+PENV200-d10,2026-11-28,91eddf3f4476,baseline,paderborn 200-tree RF max_depth=10 (selected),22,3116,,,classical,0.6139,,,,,,macro_f1,0.166465,,yes
 PENV200-d20,2026-11-28,91eddf3f4476,baseline,paderborn 200-tree RF max_depth=20,22,3116,,,classical,0.5926,,,,,,macro_f1,0.166465,,no
 PENV200-dunrestricted,2026-11-28,91eddf3f4476,baseline,paderborn 200-tree RF max_depth=unrestricted,22,3116,,,classical,0.6212,,,,,,macro_f1,0.166465,,no

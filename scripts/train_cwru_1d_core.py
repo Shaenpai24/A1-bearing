@@ -25,6 +25,7 @@ THREADS = 6
 WORKERS = 0
 BATCH_SIZE = 64
 MAX_EPOCHS = 30
+TIME_LIMIT_SECONDS = 30 * 60
 PATIENCE = 5
 LR = 1e-3
 WEIGHT_DECAY = 1e-4
@@ -245,6 +246,9 @@ def run_source_load(source_load):
 
         if stale_epochs >= PATIENCE:
             stop_reason = "early_stopping_5_checks"
+            break
+        if time.perf_counter() - start >= TIME_LIMIT_SECONDS:
+            stop_reason = "clock"
             break
 
     fit_seconds = time.perf_counter() - start

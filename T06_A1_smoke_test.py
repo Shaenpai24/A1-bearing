@@ -61,10 +61,13 @@ def load_module(name: str, path: Path):
 
 def load_cwru_via_split_manifest(load_hp: int):
     labels = {"healthy": 0, "inner": 1, "outer": 2, "ball": 3}
-    manifest = {}
+    by_file_part = {}
     with (ROOT / "T06_A1_cwru.csv").open(newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            manifest[row["sample_id"]] = (row["partition"], row["label"])
+            if row["partition"] == "excluded":
+                continue
+            fprefix = row["sample_id"].split(":")[0]
+            by_file_part.setdefault((fprefix, row["partition"]), []).append((row["sample_id"], row["label"]))
 
     folder = DATA_ROOT / "processed/cwru"
     xs, ys, vxs, vys = [], [], [], []
@@ -77,13 +80,11 @@ def load_cwru_via_split_manifest(load_hp: int):
             lbl = str(d["label"].item())
             for part_key, m_part in [("train", "train"), ("validation", "val"), ("test", "test")]:
                 arr = np.asarray(d[part_key], dtype=np.float32)
-                starts = np.asarray(d[f"{part_key}_starts"]) if f"{part_key}_starts" in d else None
-                for idx in range(len(arr)):
-                    if starts is not None:
-                        sid = f"{fnum}.mat:{int(starts[idx])}"
-                        assert sid in manifest, f"Missing {sid} in T06_A1_cwru.csv"
-                        assert manifest[sid] == (m_part, lbl), f"Mismatch on {sid}: {manifest[sid]} vs {(m_part, lbl)}"
-                        verified += 1
+                expected_rows = by_file_part.get((f"{fnum}.mat", m_part), [])
+                assert len(arr) == len(expected_rows), f"Count mismatch on {fnum}.mat {m_part}: {len(arr)} vs {len(expected_rows)}"
+                for sid, mlbl in expected_rows:
+                    assert mlbl == lbl, f"Label mismatch on {sid}: {mlbl} vs {lbl}"
+                    verified += 1
 
             if int(d["load_hp"].item()) != load_hp:
                 continue
@@ -110,31 +111,31 @@ def load_cwru_via_split_manifest(load_hp: int):
 
 
 def load_paderborn_balanced_via_manifest():
-    manifest = {}
+    by_rec = {}
     with (ROOT / "T06_A1_paderborn.csv").open(newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            manifest[row["sample_id"]] = (row["partition"], row["label"])
+            rec_key = row["sample_id"].split(":")[0]
+            by_rec.setdefault(rec_key, []).append((row["sample_id"], row["partition"], row["label"]))
 
     root = DATA_ROOT / "processed/paderborn"
     label_map = {"healthy": 0, "outer_artificial": 1, "outer_natural": 1, "inner_artificial": 2, "inner_natural": 2}
     verified = 0
 
     def collect_balanced(split, m_part):
+        nonlocal verified
         by_cls = {0: [], 1: [], 2: []}
         for f in sorted((root / split).glob("*/*.npz")):
             with np.load(f, allow_pickle=True) as d:
                 bid = str(d["bearing_id"].item())
                 raw_lbl = str(d["label"].item())
                 cid = label_map[raw_lbl]
-                rec_name = f.stem + ".mat"
-                starts = np.asarray(d["starts"]) if "starts" in d else None
+                rec_key = f"{bid}/{f.stem}.mat"
                 X = np.asarray(d["X"], dtype=np.float32)
-                for idx in range(len(X)):
-                    if starts is not None:
-                        sid = f"{bid}/{rec_name}:{int(starts[idx])}"
-                        if sid in manifest:
-                            assert manifest[sid][0] == m_part
-                            verified += 1
+                expected_rows = by_rec.get(rec_key, [])
+                assert len(X) == len(expected_rows), f"Count mismatch on {rec_key}: {len(X)} vs {len(expected_rows)}"
+                for sid, spart, _ in expected_rows:
+                    assert spart == m_part, f"Partition mismatch on {sid}: {spart} vs {m_part}"
+                    verified += 1
                 if len(by_cls[cid]) < 4 and len(X):
                     take = min(4 - len(by_cls[cid]), len(X))
                     for w in X[:take]:
@@ -311,9 +312,7 @@ def main():
     emit(f"TOTAL ELAPSED: {elapsed:.2f}s")
     failed = [r for r in results if r[1] != "PASS"]
     emit(f"OVERALL: {'FAIL' if failed else 'PASS'} ({len(results)-len(failed)} passed, {len(failed)} failed)")
-    LOG.write_text("
-".join(lines) + "
-", encoding="utf-8")
+    LOG.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return 1 if failed else 0
 
 
